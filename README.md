@@ -1,57 +1,46 @@
-# Pokédex — Full-Stack Database Project
 
-A university database application with a Flask backend, Oracle SQL database and interactive HTML, CSS and JavaScript frontend. The project demonstrates relational database design, API development and database transactions.
+## Local Setup (Windows PowerShell)
 
-## Features
+### 1. Database Setup
 
-- A relational database schema with 21 tables
-- Trainer sign-up and login for a local demonstration
-- Create, update and delete trainer records
-- Search and browse Pokémon entries
-- Data dashboard and table views
-- Capture transactions recorded in Oracle
+Configure a local Oracle Database instance and execute the following scripts:
 
-## Technologies
+- `CreateStatements.txt`
+- `insert statements.txt`
 
-- Python and Flask
-- Oracle Database / SQL (python-oracledb)
-- HTML, CSS and JavaScript
+### 2. Install Dependencies
 
-## Project structure
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
 
-| File | Purpose |
-|---|---|
-| app.py | Flask API and database access |
-| index.html | Main user interface |
-| script.js | Frontend interactions and API requests |
-| style.css | User interface styling |
-| CreateStatements.txt | Oracle schema creation statements |
-| insert statements.txt | Demo dataset |
-| requirements.txt | Python dependencies |
+### 3. Configure Environment Variables
 
-## Local setup (Windows PowerShell)
+```powershell
+$env:ORACLE_USER = "YOUR_LOCAL_SCHEMA"
+$env:ORACLE_PASSWORD = "YOUR_LOCAL_PASSWORD"
+$env:ORACLE_DSN = "YOUR_LOCAL_ORACLE_DSN"
+$env:FLASK_SECRET_KEY = (.\.venv\Scripts\python.exe -c "import secrets; print(secrets.token_hex(32))")
+```
 
-1. Install Python and configure a local Oracle Database instance with a suitable practice schema.
-2. Execute the schema and insertion scripts in CreateStatements.txt and insert statements.txt in that schema. Commit the inserts if your SQL client does not do so automatically.
-3. Open PowerShell in this project's folder and install the Python dependencies:
+Use your local database credentials. Never commit actual credentials.
 
-    python -m venv .venv
-    .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+### 4. Run the Application
 
-4. Set environment variables for your own local Oracle account. Replace the placeholders with your local settings. Do not share or commit real credentials:
+```powershell
+.\.venv\Scripts\python.exe app.py
+```
 
-    $env:ORACLE_USER = "YOUR_LOCAL_SCHEMA"
-    $env:ORACLE_PASSWORD = "YOUR_LOCAL_PASSWORD"
-    $env:ORACLE_DSN = "YOUR_LOCAL_ORACLE_DSN"
-    $env:FLASK_SECRET_KEY = (.\.venv\Scripts\python.exe -c "import secrets; print(secrets.token_hex(32))")
+Open http://127.0.0.1:5000/ in your browser.
 
-5. Start the Flask server:
+### Demo Account
 
-    .\.venv\Scripts\python.exe app.py
+- Username: `demo_trainer_1`
+- Password: `local-demo-1`
 
-6. Open http://127.0.0.1:5000/ in your browser.
+This account is intended for local testing only.
 
-The initial trainer records have been anonymized and use artificial demonstration passwords. For example, a local demo account is demo_trainer_1 with password local-demo-1. Never reuse these passwords elsewhere.
 
 ## Scope and limitations
 
