@@ -1,0 +1,203 @@
+--Creation of tables--
+
+-- 1- Generation --
+
+Create Table Generation
+		(GenerationID NUMBER(2)
+		 CONSTRAINT generation_ID PRIMARY KEY,
+		 ReleaseYear NUMBER(4) CONSTRAINT nn_gen_year NOT NULL,
+		 GenerationNumber varchar(5) CONSTRAINT uq_generation_number UNIQUE);
+
+-- 2- Types --
+Create Table Types
+		(TypeID Number(3)
+		CONSTRAINT typeID PRIMARY KEY,
+		Element VARCHAR2(25));
+
+
+-- 3- Region --
+Create Table Region
+		(RegionID NUMBER(2)
+		CONSTRAINT RegionID PRIMARY KEY,
+		RegionName VARCHAR2(30) CONSTRAINT uq_region_name UNIQUE
+					CONSTRAINT nn_region_name NOT NULL);
+
+-- 4- Ability --
+Create Table Ability
+		(AbilityID Number(3)
+		CONSTRAINT abilityID PRIMARY KEY,
+		Range Number(3),
+		AbilityName VARCHAR2(30),
+		Description VARCHAR2(700),
+		Accuracy Number(3),
+		Power Number(3));
+
+
+-- 5- Pokemon --
+Create Table Pokemon
+		(NPNdex Number(4)
+		 CONSTRAINT NPNdex_PokeID PRIMARY KEY,
+		 Height NUMBER(5,2) CONSTRAINT ck_height_positive CHECK (Height > 0),
+		 Weight NUMBER(5,2) CONSTRAINT ck_weight_positive CHECK (Weight > 0),
+		 Description VARCHAR2(700),
+		 HatchTime NUMBER(3) CONSTRAINT ck_hatch_positive CHECK (HatchTime >= 0), 
+		 EggGroup VARCHAR2(50),
+		 RegionID NUMBER(2)
+		 CONSTRAINT poke_region_fk REFERENCES 			 	
+		 Region(RegionID),
+		 GenerationID NUMBER(2)
+		 CONSTRAINT poke_generation_fk REFERENCES 			 
+		 Generation(GenerationID));
+
+
+-- 6- StarterPokemon --
+Create Table StarterPokemon
+		(NPNdex Number(4)
+		 CONSTRAINT starter_fk REFERENCES 			 	
+		 Pokemon(NPNdex),
+		 Name VARCHAR2(50));
+
+-- 7- LegendaryPokemon --
+Create Table LegendaryPokemon
+		(NPNdex Number(4)
+		 CONSTRAINT legendary_fk REFERENCES 			 	
+	  	 Pokemon(NPNdex),
+		 LegendaryTitle VARCHAR2(200),
+		 EventOnly CHAR(1)
+		 CONSTRAINT eventonly_yn CHECK (EventOnly IN ('Y','N')));
+
+-- 8- Evolution --
+Create Table Evolution
+		 (EvolvedPokemonID Number(4)
+		 CONSTRAINT EvolvedID PRIMARY KEY,
+		 LevelRequired Number(3),
+		 NPNdex Number(4)
+		 CONSTRAINT Evolved_fk REFERENCES 			 	
+		 Pokemon(NPNdex));
+
+-- 9- Trainer --
+Create Table Trainer
+		 (TrainerID Number(3)
+		 CONSTRAINT trainerID_pk PRIMARY KEY,
+		 Status VARCHAR2(50),
+		 TrainerName VARCHAR2(60) CONSTRAINT nn_trainer_name NOT NULL,
+		 Password VARCHAR2(30),
+		 UserName VARCHAR2(30) CONSTRAINT uq_username UNIQUE,
+		 RegionID NUMBER(2)
+		 CONSTRAINT trainer_region_fk REFERENCES 
+		 Region(RegionID));
+
+-- 10- Item --
+Create Table Item
+		(ItemID NUMBER(2)
+		CONSTRAINT itemID PRIMARY KEY,
+		ItemName VARCHAR2(50) CONSTRAINT nn_item_name NOT NULL,
+		Effects VARCHAR2(250),
+		ItemType VARCHAR2(50));
+
+
+-- 11- TrainingSession --
+CREATE TABLE TrainingSession
+		(TrainerID Number(3) NOT NULL
+        	CONSTRAINT session_fk REFERENCES 
+		Trainer(TrainerID),
+    		NPNdex Number(4) NOT NULL
+        	CONSTRAINT sessionNPN_fk REFERENCES 
+		Pokemon(NPNdex),
+    		TrainingLevel Number(3),
+    		CONSTRAINT pk_TrainingSession PRIMARY KEY (TrainerID, NPNdex));
+
+
+-- 12- Researcher --
+Create Table Researcher
+		(TrainerID Number(3)
+		 CONSTRAINT Researcher_fk REFERENCES
+		 Trainer(TrainerID),
+		 FieldOfStudy VARCHAR2(50),
+		 Institution VARCHAR2(50));
+
+-- 13- GymLeader --
+Create Table GymLeader
+		(TrainerID Number(3)
+		 CONSTRAINT Gymleader_fk REFERENCES
+		 Trainer(TrainerID),
+		 GymName VARCHAR2(50),
+		 BadgeType VARCHAR2(50));
+
+-- 14- Sex --
+Create Table Sex
+		(NPNdex Number(4)
+		 CONSTRAINT sexNPN_fk REFERENCES 			 	
+		 Pokemon(NPNdex),
+		 Sex VARCHAR2(50)
+		 CONSTRAINT ck_sex CHECK (Sex IN ('Male','Female','Genderless','FemaleAndMale','MaleOnly','FemaleOnly')),
+CONSTRAINT pk_sex PRIMARY KEY (NPNDex, Sex));
+
+-- 15- BelongsTo --
+Create Table BelongsTo
+		(NPNdex Number(4)
+		 CONSTRAINT belongNPN_fk REFERENCES 			 			 
+		 Pokemon(NPNdex),
+		 RegionID NUMBER(2)
+		 CONSTRAINT belong_region_fk REFERENCES 			 			 
+	         Region(RegionID),
+		 CatchRate Number(3));
+
+-- 16- PokemonOfTypes --
+Create Table PokemonOfTypes
+		(NPNdex Number(4)
+		 CONSTRAINT poketypes_NPNdex_fk REFERENCES 			 	
+		 Pokemon(NPNdex),
+		 TypeID Number(3)
+		 CONSTRAINT typeID_fk REFERENCES
+		 Types(TypeID));
+
+
+-- 17- PokemonCaptures --
+Create Table PokemonCaptures
+		(NPNdex Number(4)
+		 CONSTRAINT NPNdex_fk REFERENCES 			 		
+		 Pokemon(NPNdex),
+		 TrainerID Number(4)
+		 CONSTRAINT pokecap_trainerID_fk REFERENCES 			 		
+		 Trainer(TrainerID),
+		 Quantity Number(4) CONSTRAINT ck_quantity_positive CHECK (Quantity >= 0),
+		 init_capture_date DATE
+		 CONSTRAINT init_capture_date_nn NOT NULL);
+
+
+-- 18- Uses --
+Create Table Uses
+		(NPNdex Number(4)
+		 CONSTRAINT uses_fk REFERENCES 			 	
+		 Pokemon(NPNdex),
+		 AbilityID Number(3)
+		 CONSTRAINT abilityID_fk REFERENCES
+		 Ability(AbilityID));
+
+-- 19- Collect --
+Create Table Collect
+		(TrainerID Number(4)
+		 CONSTRAINT collectTrainer_fk REFERENCES 			 	
+		 Trainer(TrainerID),
+		 ItemID Number(3)
+		 CONSTRAINT collecItem_fk REFERENCES
+		 Item(ItemID));
+
+-- 20- Friends --
+Create Table Friends
+		(TrainerID_1 Number(3)
+		CONSTRAINT trainerID1_fk REFERENCES
+		Trainer(TrainerID),
+		TrainerID_2 Number(3)
+		CONSTRAINT trainerID2_fk REFERENCES
+		Trainer(TrainerID));
+
+
+-- 21- Immunity --
+Create Table Immunity
+		(StrongTypeID Number(3)
+		REFERENCES Types(TypeID),
+		WeakTypeID Number(3)
+		REFERENCES Types(TypeID),
+		CONSTRAINT pk_immunity PRIMARY KEY (StrongTypeID, WeakTypeID));

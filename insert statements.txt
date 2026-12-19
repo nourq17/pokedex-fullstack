@@ -1,0 +1,380 @@
+-- =============================================
+-- DROP EXISTING TABLES (Clean Up)
+-- =============================================
+-- Dropping children tables first to avoid foreign key errors
+DROP TABLE PokemonCaptures CASCADE CONSTRAINTS;
+DROP TABLE Uses CASCADE CONSTRAINTS;
+DROP TABLE Collect CASCADE CONSTRAINTS;
+DROP TABLE Friends CASCADE CONSTRAINTS;
+DROP TABLE PokemonOfTypes CASCADE CONSTRAINTS;
+DROP TABLE BelongsTo CASCADE CONSTRAINTS;
+DROP TABLE Sex CASCADE CONSTRAINTS;
+DROP TABLE TrainingSession CASCADE CONSTRAINTS;
+DROP TABLE GymLeader CASCADE CONSTRAINTS;
+DROP TABLE Researcher CASCADE CONSTRAINTS;
+DROP TABLE StarterPokemon CASCADE CONSTRAINTS;
+DROP TABLE LegendaryPokemon CASCADE CONSTRAINTS;
+DROP TABLE Evolution CASCADE CONSTRAINTS;
+DROP TABLE Immunity CASCADE CONSTRAINTS;
+
+-- Dropping parent tables
+DROP TABLE Item CASCADE CONSTRAINTS;
+DROP TABLE Ability CASCADE CONSTRAINTS;
+DROP TABLE Trainer CASCADE CONSTRAINTS;
+DROP TABLE Pokemon CASCADE CONSTRAINTS;
+DROP TABLE Region CASCADE CONSTRAINTS;
+DROP TABLE Types CASCADE CONSTRAINTS;
+DROP TABLE Generation CASCADE CONSTRAINTS;
+
+
+-- =============================================
+-- CREATE TABLES
+-- =============================================
+
+-- 1- Generation --
+Create Table Generation
+    (GenerationID NUMBER(2) CONSTRAINT generation_ID PRIMARY KEY,
+     ReleaseYear NUMBER(4) CONSTRAINT nn_gen_year NOT NULL,
+     GenerationNumber varchar(5) CONSTRAINT uq_generation_number UNIQUE);
+
+-- 2- Types --
+Create Table Types
+    (TypeID Number(3) CONSTRAINT typeID PRIMARY KEY,
+     Element VARCHAR2(25));
+
+-- 3- Region --
+Create Table Region
+    (RegionID NUMBER(2) CONSTRAINT RegionID PRIMARY KEY,
+     RegionName VARCHAR2(30) CONSTRAINT uq_region_name UNIQUE CONSTRAINT nn_region_name NOT NULL);
+
+-- 4- Ability --
+Create Table Ability
+    (AbilityID Number(3) CONSTRAINT abilityID PRIMARY KEY,
+     Range Number(3),
+     AbilityName VARCHAR2(30),
+     Description VARCHAR2(700),
+     Accuracy Number(3),
+     Power Number(3));
+
+-- 5- Pokemon --
+Create Table Pokemon
+    (NPNdex Number(4) CONSTRAINT NPNdex_PokeID PRIMARY KEY,
+     Height NUMBER(5,2) CONSTRAINT ck_height_positive CHECK (Height > 0),
+     Weight NUMBER(5,2) CONSTRAINT ck_weight_positive CHECK (Weight > 0),
+     Description VARCHAR2(700),
+     HatchTime NUMBER(3) CONSTRAINT ck_hatch_positive CHECK (HatchTime >= 0), 
+     EggGroup VARCHAR2(50),
+     RegionID NUMBER(2) CONSTRAINT poke_region_fk REFERENCES Region(RegionID),
+     GenerationID NUMBER(2) CONSTRAINT poke_generation_fk REFERENCES Generation(GenerationID));
+
+-- 6- StarterPokemon --
+Create Table StarterPokemon
+    (NPNdex Number(4) CONSTRAINT starter_fk REFERENCES Pokemon(NPNdex),
+     Name VARCHAR2(50));
+
+-- 7- LegendaryPokemon --
+Create Table LegendaryPokemon
+    (NPNdex Number(4) CONSTRAINT legendary_fk REFERENCES Pokemon(NPNdex),
+     LegendaryTitle VARCHAR2(200),
+     EventOnly CHAR(1) CONSTRAINT eventonly_yn CHECK (EventOnly IN ('Y','N')));
+
+-- 8- Evolution --
+Create Table Evolution
+     (EvolvedPokemonID Number(4) CONSTRAINT EvolvedID PRIMARY KEY,
+     LevelRequired Number(3),
+     NPNdex Number(4) CONSTRAINT Evolved_fk REFERENCES Pokemon(NPNdex));
+
+-- 9- Trainer --
+Create Table Trainer
+     (TrainerID Number(3) CONSTRAINT trainerID_pk PRIMARY KEY,
+     Status VARCHAR2(50),
+     TrainerName VARCHAR2(60) CONSTRAINT nn_trainer_name NOT NULL,
+     Password VARCHAR2(30),
+     UserName VARCHAR2(30) CONSTRAINT uq_username UNIQUE,
+     RegionID NUMBER(2) CONSTRAINT trainer_region_fk REFERENCES Region(RegionID));
+
+-- 10- Item --
+Create Table Item
+    (ItemID NUMBER(2) CONSTRAINT itemID PRIMARY KEY,
+    ItemName VARCHAR2(50) CONSTRAINT nn_item_name NOT NULL,
+    Effects VARCHAR2(250),
+    ItemType VARCHAR2(50));
+
+-- 11- TrainingSession --
+CREATE TABLE TrainingSession
+    (TrainerID Number(3) NOT NULL CONSTRAINT session_fk REFERENCES Trainer(TrainerID),
+    NPNdex Number(4) NOT NULL CONSTRAINT sessionNPN_fk REFERENCES Pokemon(NPNdex),
+    TrainingLevel Number(3),
+    CONSTRAINT pk_TrainingSession PRIMARY KEY (TrainerID, NPNdex));
+
+-- 12- Researcher --
+Create Table Researcher
+    (TrainerID Number(3) CONSTRAINT Researcher_fk REFERENCES Trainer(TrainerID),
+     FieldOfStudy VARCHAR2(50),
+     Institution VARCHAR2(50));
+
+-- 13- GymLeader --
+Create Table GymLeader
+    (TrainerID Number(3) CONSTRAINT Gymleader_fk REFERENCES Trainer(TrainerID),
+     GymName VARCHAR2(50),
+     BadgeType VARCHAR2(50));
+
+-- 14- Sex --
+Create Table Sex
+    (NPNdex Number(4) CONSTRAINT sexNPN_fk REFERENCES Pokemon(NPNdex),
+     Sex VARCHAR2(50) CONSTRAINT ck_sex CHECK (Sex IN ('Male','Female','Genderless','FemaleAndMale','MaleOnly','FemaleOnly')),
+     CONSTRAINT pk_sex PRIMARY KEY (NPNDex, Sex));
+
+-- 15- BelongsTo --
+Create Table BelongsTo
+    (NPNdex Number(4) CONSTRAINT belongNPN_fk REFERENCES Pokemon(NPNdex),
+     RegionID NUMBER(2) CONSTRAINT belong_region_fk REFERENCES Region(RegionID),
+     CatchRate Number(3));
+
+-- 16- PokemonOfTypes --
+Create Table PokemonOfTypes
+    (NPNdex Number(4) CONSTRAINT poketypes_NPNdex_fk REFERENCES Pokemon(NPNdex),
+     TypeID Number(3) CONSTRAINT typeID_fk REFERENCES Types(TypeID));
+
+-- 17- PokemonCaptures --
+Create Table PokemonCaptures
+    (NPNdex Number(4) CONSTRAINT NPNdex_fk REFERENCES Pokemon(NPNdex),
+     TrainerID Number(4) CONSTRAINT pokecap_trainerID_fk REFERENCES Trainer(TrainerID),
+     Quantity Number(4) CONSTRAINT ck_quantity_positive CHECK (Quantity >= 0),
+     init_capture_date DATE CONSTRAINT init_capture_date_nn NOT NULL);
+
+-- 18- Uses --
+Create Table Uses
+    (NPNdex Number(4) CONSTRAINT uses_fk REFERENCES Pokemon(NPNdex),
+     AbilityID Number(3) CONSTRAINT abilityID_fk REFERENCES Ability(AbilityID));
+
+-- 19- Collect --
+Create Table Collect
+    (TrainerID Number(4) CONSTRAINT collectTrainer_fk REFERENCES Trainer(TrainerID),
+     ItemID Number(3) CONSTRAINT collecItem_fk REFERENCES Item(ItemID));
+
+-- 20- Friends --
+Create Table Friends
+    (TrainerID_1 Number(3) CONSTRAINT trainerID1_fk REFERENCES Trainer(TrainerID),
+    TrainerID_2 Number(3) CONSTRAINT trainerID2_fk REFERENCES Trainer(TrainerID));
+
+-- 21- Immunity --
+Create Table Immunity
+    (StrongTypeID Number(3) REFERENCES Types(TypeID),
+    WeakTypeID Number(3) REFERENCES Types(TypeID),
+    CONSTRAINT pk_immunity PRIMARY KEY (StrongTypeID, WeakTypeID));
+
+
+-- =============================================
+-- INSERT DATA
+-- =============================================
+
+-- Generation --
+INSERT INTO Generation(GenerationID,ReleaseYear,GenerationNumber) VALUES(1,1996,'I');
+INSERT INTO Generation(GenerationID,ReleaseYear,GenerationNumber) VALUES(2,1999,'II');
+INSERT INTO Generation(GenerationID,ReleaseYear,GenerationNumber) VALUES(3,2002,'III');
+INSERT INTO Generation(GenerationID,ReleaseYear,GenerationNumber) VALUES(4,2006,'IV');
+INSERT INTO Generation(GenerationID,ReleaseYear,GenerationNumber) VALUES(5,2010,'V');
+
+-- Types --
+INSERT INTO Types(TypeID,Element) VALUES(1,'Normal');
+INSERT INTO Types(TypeID,Element) VALUES(2,'Fire');
+INSERT INTO Types(TypeID,Element) VALUES(3,'Fighting');
+INSERT INTO Types(TypeID,Element) VALUES(4,'Water');
+INSERT INTO Types(TypeID,Element) VALUES(5,'Flying');
+INSERT INTO Types(TypeID,Element) VALUES(6,'Grass');
+INSERT INTO Types(TypeID,Element) VALUES(7,'Poison');
+INSERT INTO Types(TypeID,Element) VALUES(8,'Electric');
+INSERT INTO Types(TypeID,Element) VALUES(9,'Ground');
+INSERT INTO Types(TypeID,Element) VALUES(10,'Psychic');
+INSERT INTO Types(TypeID,Element) VALUES(11,'Rock');
+INSERT INTO Types(TypeID,Element) VALUES(12,'Ice');
+-- ADDED GHOST TYPE TO FIX IMMUNITY LOGIC --
+INSERT INTO Types(TypeID,Element) VALUES(13,'Ghost'); 
+
+-- Region --
+INSERT INTO Region(RegionID,RegionName) VALUES(1,'Kanto');
+INSERT INTO Region(RegionID,RegionName) VALUES(2,'Johto');
+INSERT INTO Region(RegionID,RegionName) VALUES(3,'Hoenn');
+INSERT INTO Region(RegionID,RegionName) VALUES(4,'Sinnoh');
+INSERT INTO Region(RegionID,RegionName) VALUES(5,'Unova');
+INSERT INTO Region(RegionID,RegionName) VALUES(6,'Kalos');
+
+-- Ability --
+INSERT INTO Ability(AbilityID,Range,AbilityName,Description,Accuracy,Power) VALUES(1,0,'Overgrow','When a Pokémon with Overgrow uses a Grass-type move, the moves power will be increased by 50% if the user has less than or equal to 1/3 of its maximum HP remaining.',100,30);
+INSERT INTO Ability(AbilityID,Range,AbilityName,Description,Accuracy,Power) VALUES(2,0,'Chlorophyll','During harsh sunlight, the Speed stat of Pokémon with this Ability is doubled',100,10);
+INSERT INTO Ability(AbilityID,Range,AbilityName,Description,Accuracy,Power) VALUES(3,0,'Thick Fat','If a Pokémon with Thick Fat is attacked by an Ice- or Fire-type move, the opponents Attack or Special Attack is reduced by 50% during damage calculation, effectively halving the damage the Pokémon takes.',100,40);
+INSERT INTO Ability(AbilityID,Range,AbilityName,Description,Accuracy,Power) VALUES(4,0,'Blaze','When a Pokémon with Blaze uses a Fire-type move, the moves power will be increased by 50% if the user has less than or equal to 1/3 of its maximum HP remaining.',100,30);
+INSERT INTO Ability(AbilityID,Range,AbilityName,Description,Accuracy,Power) VALUES(5,0,'Solar Power','During harsh sunlight, Solar Power increases the Pokémons Special Attack by 1.5×, but the Pokémon loses 1/8 of its maximum HP at the end of each turn, if harsh sunlight does not end that turn.',100,10);
+INSERT INTO Ability(AbilityID,Range,AbilityName,Description,Accuracy,Power) VALUES(6,200,'Pressure','Pressure applies to Curse when used by non-Ghost-type Pokémon, but only when used by a wild Pokémon or in-game Trainer.',100,100);
+INSERT INTO Ability(AbilityID,Range,AbilityName,Description,Accuracy,Power) VALUES(7,50,'Snow Cloak','During hail or snow, the accuracy of any move used against a Pokémon with this Ability is modified by a factor of 4/5.',100,100);
+INSERT INTO Ability(AbilityID,Range,AbilityName,Description,Accuracy,Power) VALUES(8,75,'Competitive','When a stat of a Pokémon with this Ability is lowered by an opponent, its Special Attack is increased by two stages.',100,110);
+INSERT INTO Ability(AbilityID,Range,AbilityName,Description,Accuracy,Power) VALUES(9,75,'Defiant','When a stat of a Pokémon with this Ability is lowered by an opponent, its Attack is increased by two stages.',27,150);
+INSERT INTO Ability(AbilityID,Range,AbilityName,Description,Accuracy,Power) VALUES(10,100,'Lightning Rod','Lightning Rod forces single-target Electric-type moves to target the Pokémon with this Ability.',45,126);
+INSERT INTO Ability(AbilityID,Range,AbilityName,Description,Accuracy,Power) VALUES(11,100,'Berserk','Each time the HP of a Pokémon with Berserk is reduced below half due to being targeted by a damaging move, its Special Attack is raised by one stage. ',100,50);
+INSERT INTO Ability(AbilityID,Range,AbilityName,Description,Accuracy,Power) VALUES(12,100,'Flame Body','When a Pokémon with this Ability is hit by a move that makes contact, there is a 1/3 chance that the attacking Pokémon will become burned.',25,200);
+INSERT INTO Ability(AbilityID,Range,AbilityName,Description,Accuracy,Power) VALUES(13,100,'Unnerve','Unnerve causes opposing Pokémon to be unable to eat their own held Berries. However, it does not prevent usage of Natural Gift.',100,50);
+INSERT INTO Ability(AbilityID,Range,AbilityName,Description,Accuracy,Power) VALUES(14,100,'Steadfast','Steadfast increases the Pokémons Speed stat by one stage whenever it flinches.',30,60);
+INSERT INTO Ability(AbilityID,Range,AbilityName,Description,Accuracy,Power) VALUES(15,100,'Insomnia','Insomnia prevents the Pokémon from being afflicted by sleep and Yawn. Rest will fail when used by the Pokémon.',36,90);
+INSERT INTO Ability(AbilityID,Range,AbilityName,Description,Accuracy,Power) VALUES(16,100,'Inner Focus','Inner Focus prevents the Pokémon from flinching. However, Pokémon with this Ability can still flinch to a Pokémon with Mold Breaker, Teravolt, or Turboblaze.',70,100);
+INSERT INTO Ability(AbilityID,Range,AbilityName,Description,Accuracy,Power) VALUES(17,100,'Volt Absorb','When a Pokémon with Volt Absorb is hit by a damaging Electric-type move',100,70);
+INSERT INTO Ability(AbilityID,Range,AbilityName,Description,Accuracy,Power) VALUES(18,100,'Torrent','When a Pokémon with Torrent uses a Water-type move, the moves power will be increased by 50%',10,30);
+INSERT INTO Ability(AbilityID,Range,AbilityName,Description,Accuracy,Power) VALUES(19,50,'Rain Dish','During rain, a Pokémon with Rain Dish will regain 1/16 of its maximum HP at the end of each turn.',50,0);
+
+
+-- Pokemon --
+INSERT INTO Pokemon(NPNdex,Height,Weight,Description,HatchTime,EggGroup,RegionID,GenerationID)
+VALUES(0001,2.04,6.9,'Bulbasaur is a small, quadrupedal amphibian Pokémon that has blue-green skin with darker patches. It has red eyes with white pupils, pointed, ear-like structures on top of its head, and a short, blunt snout with a wide mouth.',20,'Monster and Grass',1,1);
+INSERT INTO Pokemon(NPNdex,Height,Weight,Description,HatchTime,EggGroup,RegionID,GenerationID)
+VALUES(0002,1.0,13.0,'Ivysaur is a quadrupedal amphibian Pokémon that has blue-green skin with darker patches. On top of its head are pointed ears with black insides, and it has narrow red eyes. Ivysaur has a short, rounded snout with a wide mouth and two pointed teeth in its upper jaw. Each of its feet has three claws on them.',20,'Monster and Grass',1,1);
+INSERT INTO Pokemon(NPNdex,Height,Weight,Description,HatchTime,EggGroup,RegionID,GenerationID)
+VALUES(0003,2.0,100.0,'Venusaur is a squat, quadrupedal amphibian Pokémon with bumpy, blue-green skin. It has small, circular red eyes and a short, blunt snout.',20,'Monster and Grass',1,1);
+INSERT INTO Pokemon(NPNdex,Height,Weight,Description,HatchTime,EggGroup,RegionID,GenerationID)
+VALUES(0004,2.00,8.5,'Charmander is a bipedal, reptilian Pokémon with a primarily orange body and blue eyes. Its underside from the chest down and the soles of its feet are cream-colored.',20,'Monster and Dragon',1,1);
+INSERT INTO Pokemon(NPNdex,Height,Weight,Description,HatchTime,EggGroup,RegionID,GenerationID)
+VALUES(0005,3.07,19.0,'Charmeleon is a bipedal, reptilian Pokémon. It has dark red scales and a cream underside from the chest down.',20,'Monster and Dragon',1,1);
+INSERT INTO Pokemon(NPNdex,Height,Weight,Description,HatchTime,EggGroup,RegionID,GenerationID)
+VALUES(0006,5.07,90.5,'Charizard is a draconic, bipedal Pokémon. It is primarily orange with a cream underside from the chest to the tip of its tail.',20,'Monster and Dragon',1,1);
+INSERT INTO Pokemon(NPNdex,Height,Weight,Description,HatchTime,EggGroup,RegionID,GenerationID)
+VALUES(0007,1.08,9.0,'Squirtle is a small reptilian Pokémon that resembles a light-blue turtle. While it typically walks on its two short legs, it has been shown to run on all fours in Super Smash Bros. Brawl.',20,'Monster and Water 1',1,1);
+INSERT INTO Pokemon(NPNdex,Height,Weight,Description,HatchTime,EggGroup,RegionID,GenerationID)
+VALUES(0008,3.03,22.5,'Wartortle is a bipedal, indigo reptilian Pokémon similar to a turtle. It has brown eyes, a dark blue streak on each cheek, and two sharp teeth protruding from its upper jaw.',20,'Monster and Water 1',1,1);
+INSERT INTO Pokemon(NPNdex,Height,Weight,Description,HatchTime,EggGroup,RegionID,GenerationID)
+VALUES(0009,5.07,55.4,'Articuno is a large avian Pokémon with predominantly sky blue plumage and wings said to be made of ice. On its forehead is a crest that consists of three, darker blue rhombus-shaped feathers.',80,'No Eggs Discovered',1,1);
+INSERT INTO Pokemon(NPNdex,Height,Weight,Description,HatchTime,EggGroup,RegionID,GenerationID)
+VALUES(0010,5.03,52.6,'Zapdos is a large, avian Pokémon with predominantly yellow plumage. It has small, triangular eyes with black around them and a long, thin, light orange beak.',80,'No Eggs Discovered',1,1);
+INSERT INTO Pokemon(NPNdex,Height,Weight,Description,HatchTime,EggGroup,RegionID,GenerationID)
+VALUES(0011,6.07,60.0,'Moltres is a large, avian Pokémon with a light yellow plumage. It has a long, flowing head crest and a billowing tail, both made of reddish flames. Additionally, its wings are also shrouded in fiery plumage.',80,'No Eggs Discovered',1,1);
+INSERT INTO Pokemon(NPNdex,Height,Weight,Description,HatchTime,EggGroup,RegionID,GenerationID)
+VALUES(0012,6.07,122,'Mewtwo is an artificial Pokémon. It is a bipedal, humanoid Pokémon with some feline features',120,'No Eggs Discovered',1,1);
+INSERT INTO Pokemon(NPNdex,Height,Weight,Description,HatchTime,EggGroup,RegionID,GenerationID)
+VALUES(0013,5.07,55.4,'Raikou is a quadrupedal, yellow, tiger-like Pokémon with black stripes and a white underside.',80,'No Eggs Discovered',3,2);
+
+-- StarterPokemon --
+INSERT INTO StarterPokemon(NPNdex,Name) VALUES(0001,'Bulbasaur');
+INSERT INTO StarterPokemon(NPNdex,Name) VALUES(0002,'Ivysaur');
+INSERT INTO StarterPokemon(NPNdex,Name) VALUES(0003,'Venusaur');
+INSERT INTO StarterPokemon(NPNdex,Name) VALUES(0004,'Charmander');
+INSERT INTO StarterPokemon(NPNdex,Name) VALUES(0005,'Charmeleon');
+
+-- LegendaryPokemon --
+INSERT INTO LegendaryPokemon (NPNdex,LegendaryTitle,EventOnly) VALUES(0009,'Articuno the Legendary bird and the first Freeze POKEMON','Y');
+INSERT INTO LegendaryPokemon (NPNdex,LegendaryTitle,EventOnly) VALUES(0010,'Zapdos the Legendary Electric bird and the amazing Galarian!','Y');
+INSERT INTO LegendaryPokemon (NPNdex,LegendaryTitle,EventOnly) VALUES(0011,'Moltres the Legendary enhanced clone of the Mythical Pokemon Mew','Y');
+INSERT INTO LegendaryPokemon (NPNdex,LegendaryTitle,EventOnly) VALUES(0012,'Mewtwo the Legendary artificial Pokemon','N');
+INSERT INTO LegendaryPokemon (NPNdex,LegendaryTitle,EventOnly) VALUES(0013,'Raikou the thunder of it all','N');
+
+-- Evolution --
+INSERT INTO Evolution(EvolvedPokemonID,LevelRequired,NPNdex) VALUES(0002,16,0001);
+INSERT INTO Evolution(EvolvedPokemonID,LevelRequired,NPNdex) VALUES(0003,32,0002);
+INSERT INTO Evolution(EvolvedPokemonID,LevelRequired,NPNdex) VALUES(0005,16,0004);
+INSERT INTO Evolution(EvolvedPokemonID,LevelRequired,NPNdex) VALUES(0006,32,0005);
+INSERT INTO Evolution(EvolvedPokemonID,LevelRequired,NPNdex) VALUES(0008,16,0007);
+
+-- Trainer --
+INSERT INTO Trainer(TrainerID,Status,TrainerName,Password,UserName,RegionID) VALUES(001,'Engineer','Demo Trainer 1', 'local-demo-1', 'demo_trainer_1',1);
+INSERT INTO Trainer(TrainerID,Status,TrainerName,Password,UserName,RegionID) VALUES(002,'Battle Girl','Demo Trainer 2', 'local-demo-2', 'demo_trainer_2',3);
+INSERT INTO Trainer(TrainerID,Status,TrainerName,Password,UserName,RegionID) VALUES(003,'Bird Keeper','Demo Trainer 3', 'local-demo-3', 'demo_trainer_3',1);
+INSERT INTO Trainer(TrainerID,Status,TrainerName,Password,UserName,RegionID) VALUES(004,'Officer','Demo Trainer 4', 'local-demo-4', 'demo_trainer_4',2);
+INSERT INTO Trainer(TrainerID,Status,TrainerName,Password,UserName,RegionID) VALUES(005,'Champion','Demo Trainer 5', 'local-demo-5', 'demo_trainer_5',2);
+INSERT INTO Trainer(TrainerID,Status,TrainerName,Password,UserName,RegionID) VALUES(206,'Ace Trainer','Demo Trainer 206', 'local-demo-206', 'demo_trainer_206',1);
+INSERT INTO Trainer(TrainerID,Status,TrainerName,Password,UserName,RegionID) VALUES(207,'Scientist','Demo Trainer 207', 'local-demo-207', 'demo_trainer_207',3);
+INSERT INTO Trainer(TrainerID,Status,TrainerName,Password,UserName,RegionID) VALUES(208,'Fisherman','Demo Trainer 208', 'local-demo-208', 'demo_trainer_208',4);
+INSERT INTO Trainer(TrainerID,Status,TrainerName,Password,UserName,RegionID) VALUES(209,'Hiker','Demo Trainer 209', 'local-demo-209', 'demo_trainer_209',2);
+INSERT INTO Trainer(TrainerID,Status,TrainerName,Password,UserName,RegionID) VALUES(210,'Psychic','Demo Trainer 210', 'local-demo-210', 'demo_trainer_210',1);
+
+-- Item --
+INSERT INTO Item(ItemID,ItemName,Effects,ItemType) VALUES(1,'Ability Capsule','A capsule that allows a Pokémon with two Abilities to switch between these Abilities when it is used.','Held');
+INSERT INTO Item(ItemID,ItemName,Effects,ItemType) VALUES(2,'Abomasite','Enables Abomasnow to Mega Evolve during battle.','Held');
+INSERT INTO Item(ItemID,ItemName,Effects,ItemType) VALUES(3,'Absolite','Enables Absol to Mega Evolve during battle.','Held');
+INSERT INTO Item(ItemID,ItemName,Effects,ItemType) VALUES(4,'Dire Hit','Raises critical-hit ratio of a Pokémon in battle.','Battle');
+INSERT INTO Item(ItemID,ItemName,Effects,ItemType) VALUES(5,'Dream Ball','A special Poké Ball that appears out of nowhere in a bag at the Entree Forest. It can catch any Pokémon.','Pokeball');
+
+-- TrainingSession --
+INSERT INTO TrainingSession(TrainerID,NPNdex,TrainingLevel) VALUES(001,0001,7);
+INSERT INTO TrainingSession(TrainerID,NPNdex,TrainingLevel) VALUES(003,0004,12);
+INSERT INTO TrainingSession(TrainerID,NPNdex,TrainingLevel) VALUES(002,0002,20);
+INSERT INTO TrainingSession(TrainerID,NPNdex,TrainingLevel) VALUES(004,0007,10);
+INSERT INTO TrainingSession(TrainerID,NPNdex,TrainingLevel) VALUES(005,0009,4);
+
+-- Researcher --
+INSERT INTO Researcher(TrainerID, FieldOfStudy, Institution) VALUES (001, 'Pokémon Biology', 'Kanto Univ');
+INSERT INTO Researcher(TrainerID, FieldOfStudy, Institution) VALUES (002, 'Evolution Studies', 'Johto Institute');
+INSERT INTO Researcher (TrainerID, FieldOfStudy, Institution) VALUES (003, 'Type Matchups', 'Hoenn Academy');
+INSERT INTO Researcher (TrainerID, FieldOfStudy, Institution) VALUES (004, 'Legendary Lore', 'Sinnoh Research Lab');
+INSERT INTO Researcher (TrainerID, FieldOfStudy, Institution) VALUES (005, 'Egg Groups', 'Unova Science Center');
+
+-- GymLeader --
+INSERT INTO GymLeader (TrainerID, GymName, BadgeType) VALUES (206, 'Pewter Gym', 'Rock');
+INSERT INTO GymLeader (TrainerID, GymName, BadgeType) VALUES (207, 'Cerulean Gym', 'Water');
+INSERT INTO GymLeader (TrainerID, GymName, BadgeType) VALUES (208, 'Vermilion Gym', 'Electric');
+INSERT INTO GymLeader (TrainerID, GymName, BadgeType) VALUES (209, 'Celadon Gym', 'Grass');
+INSERT INTO GymLeader (TrainerID, GymName, BadgeType) VALUES (210, 'Fuchsia Gym', 'Poison');
+
+-- Sex --
+INSERT INTO Sex (NPNdex, Sex) VALUES (0001, 'FemaleAndMale');
+INSERT INTO Sex (NPNdex, Sex) VALUES (0004, 'FemaleAndMale');
+INSERT INTO Sex (NPNdex, Sex) VALUES (0007, 'FemaleAndMale');
+INSERT INTO Sex (NPNdex, Sex) VALUES (0009, 'Genderless');
+INSERT INTO Sex (NPNdex, Sex) VALUES (0012, 'Genderless');
+
+-- BelongsTo --
+INSERT INTO BelongsTo (NPNdex, RegionID, CatchRate) VALUES (0001, 1, 45);
+INSERT INTO BelongsTo (NPNdex, RegionID, CatchRate) VALUES (0004, 1, 45);
+INSERT INTO BelongsTo (NPNdex, RegionID, CatchRate) VALUES (0007, 1, 45);
+INSERT INTO BelongsTo (NPNdex, RegionID, CatchRate) VALUES (0009, 1, 3);
+INSERT INTO BelongsTo (NPNdex, RegionID, CatchRate) VALUES (0012, 1, 3);
+
+-- PokemonOfTypes --
+-- Bulbasaur
+INSERT INTO PokemonOfTypes(NPNdex,TypeID) VALUES (0001, 6);
+INSERT INTO PokemonOfTypes(NPNdex,TypeID) VALUES (0001, 7);
+-- Charmander
+INSERT INTO PokemonOfTypes(NPNdex,TypeID) VALUES (0004, 2);
+-- Squirtle
+INSERT INTO PokemonOfTypes(NPNdex,TypeID) VALUES (0007, 4);
+-- Articuno
+INSERT INTO PokemonOfTypes(NPNdex,TypeID) VALUES (0009, 12);
+INSERT INTO PokemonOfTypes(NPNdex,TypeID) VALUES (0009, 5);
+INSERT INTO PokemonOfTypes(NPNdex,TypeID) VALUES (0009, 10);
+
+-- PokemonCaptures --
+INSERT INTO PokemonCaptures(NPNdex, TrainerID, Quantity, init_capture_date) VALUES (0001, 001, 3, DATE '2024-01-01');
+INSERT INTO PokemonCaptures(NPNdex, TrainerID, Quantity, init_capture_date) VALUES (0004, 002, 1, DATE '2024-02-10');
+INSERT INTO PokemonCaptures(NPNdex, TrainerID, Quantity, init_capture_date) VALUES (0007, 003, 5, DATE '2024-03-05');
+INSERT INTO PokemonCaptures(NPNdex, TrainerID, Quantity, init_capture_date) VALUES (0009, 004, 1, DATE '2024-04-01');
+INSERT INTO PokemonCaptures(NPNdex, TrainerID, Quantity, init_capture_date) VALUES (0012, 005, 1, DATE '2024-05-01');
+
+-- Uses --
+INSERT INTO Uses(NPNdex,AbilityID) VALUES (0001, 1);
+INSERT INTO Uses(NPNdex,AbilityID) VALUES (0004, 2);
+INSERT INTO Uses(NPNdex,AbilityID) VALUES (0007, 3);
+INSERT INTO Uses(NPNdex,AbilityID) VALUES (0009, 4);
+INSERT INTO Uses(NPNdex,AbilityID) VALUES (0012, 5);
+
+-- Collect --
+INSERT INTO Collect(TrainerID,ItemID) VALUES (1, 1);
+INSERT INTO Collect(TrainerID,ItemID) VALUES (2, 2);
+INSERT INTO Collect(TrainerID,ItemID) VALUES (3, 3);
+INSERT INTO Collect(TrainerID,ItemID) VALUES (4, 4);
+INSERT INTO Collect(TrainerID,ItemID) VALUES (5, 5);
+
+-- Friends --
+INSERT INTO Friends(TrainerID_1,TrainerID_2) VALUES (1, 2);
+INSERT INTO Friends(TrainerID_1,TrainerID_2) VALUES (2, 3);
+INSERT INTO Friends(TrainerID_1,TrainerID_2) VALUES (3, 4);
+INSERT INTO Friends(TrainerID_1,TrainerID_2) VALUES (4, 5);
+INSERT INTO Friends(TrainerID_1,TrainerID_2) VALUES (5, 1);
+
+-- Immunity --
+-- Ground (9) > Electric (8)
+INSERT INTO Immunity(StrongTypeID,WeakTypeID) VALUES(9, 8);
+-- Normal (1) > Ghost (13) -- FIXED from 10 to 13
+INSERT INTO Immunity(StrongTypeID,WeakTypeID) VALUES(1, 13);
+-- Ghost (13) > Normal (1) -- FIXED from 10 to 13
+INSERT INTO Immunity (StrongTypeID,WeakTypeID) VALUES(13, 1);
+-- Ghost (13) > Fighting (3) -- FIXED from 10 to 13
+INSERT INTO Immunity (StrongTypeID,WeakTypeID) VALUES(13, 3);
+
+-- Commit Changes
+COMMIT;

@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>PokéDex Oracle</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+
+    <div id="auth-page" class="auth-gate">
+        <div class="pokeball-top"></div>
+        <div class="pokeball-bottom"></div>
+        <div class="auth-card">
+            <div class="pokedex-cam"></div>
+            <img src="https://upload.wikimedia.org/wikipedia/commons/9/98/International_Pok%C3%A9mon_logo.svg" width="180">
+            <div class="auth-tabs">
+                <button id="login-tab" class="active-tab" onclick="toggleAuth('login')">LOGIN</button>
+                <button id="signup-tab" onclick="toggleAuth('signup')">SIGN UP</button>
+            </div>
+            
+            <div id="login-form">
+                <input type="text" id="login-user" placeholder="USERNAME">
+                <input type="password" id="login-pass" placeholder="PASSWORD">
+                <button class="btn-action" onclick="unlockDex()">LOGIN</button>
+                
+                <p onclick="toggleModal('forgot-modal', true)" style="font-size:8px; color:blue; cursor:pointer; margin-top:10px;">FORGOT PASSWORD?</p>
+            </div>
+
+            <div id="signup-form" class="hidden">
+                <input type="text" id="sign-name" placeholder="FULL NAME">
+                <input type="text" id="sign-user" placeholder="USERNAME">
+                <input type="password" id="sign-pass" placeholder="PASSWORD">
+                <button class="btn-action" onclick="unlockDex()">REGISTER</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="main-app" class="app-container hidden">
+        <aside class="sidebar">
+            <div class="sidebar-header">THE POKEDEX</div>
+            <nav class="menu-list">
+                <li class="menu-item active-nav" onclick="nav('dash')"><i class="fa fa-home"></i> DASHBOARD</li>
+                <li class="menu-item" onclick="nav('pokedex')"><i class="fa fa-search"></i> NATIONAL DEX</li>
+                <li class="menu-item" onclick="nav('editor')"><i class="fa fa-edit"></i> TRAINER EDITOR</li>
+                <li class="menu-item" onclick="nav('trans')"><i class="fa fa-dot-circle"></i> CAPTURE LOG</li>
+            </nav>
+            <div class="sidebar-footer">ORACLE CONNECTED</div>
+        </aside>
+
+        <main class="content-area">
+            
+            <section id="page-dash" class="screen">
+                <div class="screen-title">STATUS</div>
+                <div class="dash-grid">
+                    <div class="stat-card"><h2>151</h2><p>SEEN</p></div>
+                    <div class="stat-card"><h2>21</h2><p>TABLES</p></div>
+                    <div class="stat-card"><h2>8</h2><p>GYMS</p></div>
+                    <div class="stat-card" style="color:#0f0"><h2>ON</h2><p>DB LINK</p></div>
+                </div>
+            </section>
+
+            <section id="page-pokedex" class="screen hidden">
+                <div class="screen-title">NATIONAL DEX</div>
+                <input type="text" id="pokedexSearch" placeholder="SEARCH POKEMON..." onkeyup="searchPokedex()" style="width:95%">
+                <div class="table-view">
+                    <table>
+                        <thead><tr><th>#</th><th>NAME</th><th>HEIGHT</th><th>WEIGHT</th><th>REGION</th></tr></thead>
+                        <tbody id="pokedex-body"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="page-editor" class="screen hidden">
+                <div class="screen-title">TRAINER EDITOR</div>
+                <select id="tableSelector" onchange="loadEditorTable()">
+                    <option value="Trainer">TRAINER TABLE</option>
+                    <option value="Pokemon">POKEMON TABLE</option>
+                </select>
+                
+                <div class="crud-buttons">
+                    <button class="btn btn-add" onclick="toggleModal('add-modal', true)">NEW (R2)</button>
+                    <button class="btn btn-edit" onclick="toggleModal('update-modal', true)">MODIFY (R3)</button>
+                    <button class="btn btn-delete" onclick="toggleModal('delete-modal', true)">REMOVE (R4)</button>
+                </div>
+
+                <div class="table-view">
+                    <table id="editorTable">
+                        <thead id="editor-head"></thead>
+                        <tbody id="editor-body"></tbody>
+                    </table>
+                </div>
+
+                <div id="add-modal" class="modal-overlay hidden">
+                    <div class="modal-content">
+                        <div class="modal-header">ADD TRAINER</div>
+                        <div class="modal-form">
+                            <label>ID:</label><input type="number" id="add-id" placeholder="Ex: 999">
+                            <label>NAME:</label><input type="text" id="add-name">
+                            <label>USER:</label><input type="text" id="add-user">
+                            <label>REGION:</label><input type="number" id="add-region" value="1">
+                            <label>PASS:</label><input type="password" id="add-pass">
+                        </div>
+                        <div class="modal-actions">
+                            <button class="btn btn-delete" onclick="toggleModal('add-modal', false)">CANCEL</button>
+                            <button class="btn btn-add" onclick="submitNewTrainer()">SAVE</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="update-modal" class="modal-overlay hidden">
+                    <div class="modal-content" style="border-color:#2196f3">
+                        <div class="modal-header" style="background:#2196f3">MODIFY TRAINER</div>
+                        <div class="modal-form">
+                            <label style="color:#2196f3">TARGET ID:</label><input type="number" id="upd-id">
+                            <hr style="border:1px dashed #333; margin:10px 0">
+                            <label>NEW NAME:</label><input type="text" id="upd-name">
+                            <label>NEW USER:</label><input type="text" id="upd-user">
+                            <label>NEW REGION:</label><input type="number" id="upd-region">
+                            <label>NEW PASS:</label><input type="password" id="upd-pass">
+                        </div>
+                        <div class="modal-actions">
+                            <button class="btn btn-delete" onclick="toggleModal('update-modal', false)">CANCEL</button>
+                            <button class="btn btn-edit" onclick="submitUpdateTrainer()">UPDATE</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="delete-modal" class="modal-overlay hidden">
+                    <div class="modal-content" style="border-color:#f44336">
+                        <div class="modal-header" style="background:#f44336">REMOVE TRAINER</div>
+                        <div class="modal-form">
+                            <p style="font-size:8px; color:red; text-align:center">WARNING: PERMANENT ACTION</p>
+                            <label style="color:#f44336">TRAINER ID:</label><input type="number" id="del-id">
+                        </div>
+                        <div class="modal-actions">
+                            <button class="btn btn-edit" onclick="toggleModal('delete-modal', false)">CANCEL</button>
+                            <button class="btn btn-delete" onclick="submitDeleteTrainer()">DELETE</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="page-trans" class="screen hidden">
+                <div class="screen-title">LOG NEW CAPTURE</div>
+                
+                <div class="transaction-form">
+                    <div class="input-group">
+                        <label>POKÉMON:</label>
+                        <select id="trans-poke">
+                            <option value="25">Pikachu</option>
+                            <option value="133">Eevee</option>
+                            <option value="143">Snorlax</option>
+                            <option value="150">Mewtwo</option>
+                        </select>
+                    </div>
+
+                    <div class="input-group">
+                        <label>BALL USED:</label>
+                        <select id="trans-item">
+                            <option value="5">Poké Ball (ID:5)</option>
+                            <option value="4">Great Ball (ID:4)</option>
+                            <option value="3">Ultra Ball (ID:3)</option>
+                            <option value="1">Master Ball (ID:1)</option>
+                        </select>
+                    </div>
+
+                    <div class="input-group">
+                        <label>NICKNAME:</label>
+                        <input type="text" id="trans-nick" placeholder="Enter nickname...">
+                    </div>
+
+                    <button class="btn-action" onclick="executeCaptureTransaction()">
+                        <i class="fa fa-bolt"></i> COMMIT CAPTURE
+                    </button>
+                </div>
+
+                <div id="trans-terminal" class="terminal hidden">
+                    <div class="terminal-header">OUTPUT LOG</div>
+                    <div id="terminal-body"></div>
+                </div>
+            </section>
+
+        </main>
+        
+    </div>
+
+    <div id="forgot-modal" class="modal-overlay hidden" style="z-index: 9999;">
+        <div class="modal-content" style="border-color:#ffcc00">
+            <div class="modal-header" style="background:#ffcc00; color:black">RESET PASSWORD</div>
+            <div class="modal-form">
+                <label>USERNAME:</label><input type="text" id="rec-user">
+                <label>REGISTERED REGION ID:</label><input type="number" id="rec-region">
+                <label>NEW PASSWORD:</label><input type="password" id="rec-new-pass" placeholder="Enter new password">
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-delete" onclick="toggleModal('forgot-modal', false)">CANCEL</button>
+                <button class="btn btn-edit" onclick="recoverPassword()">CHANGE PASS</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
